@@ -8,19 +8,21 @@ import {
   formatTime,
 } from '@/lib/utils';
 import type { OrderDetail } from '@/lib/types';
+import { getSiteUrl } from '@/lib/urls';
 
 export default function Step4Confirmation({
   order,
 }: {
   order: OrderDetail;
 }) {
-  // 🎯 Obtener el dominio actual desde el navegador
+  // 🎯 En producción la orden vive en el dominio principal (www)
+  const configuredSiteUrl = getSiteUrl();
   const siteUrl =
-    typeof window !== 'undefined'
-      ? window.location.origin
-      : process.env.NEXT_PUBLIC_SITE_URL ?? '';
+    configuredSiteUrl ||
+    (typeof window !== 'undefined' ? window.location.origin : '');
 
-  const qrValue = `${siteUrl}/orden/${order.qr_token}`;
+  const orderUrl = `${siteUrl}/orden/${order.qr_token}`;
+  const qrValue = orderUrl;
 
   const itemsCount = order.consumption_items?.reduce(
     (s, i) => s + i.quantity,
@@ -156,14 +158,14 @@ export default function Step4Confirmation({
       {/* Acciones */}
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <Link
-          href={`/orden/${order.qr_token}`}
+          href={orderUrl}
           className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-red-500 px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-red-900/40 transition hover:from-red-600 hover:to-red-500 sm:w-auto"
         >
           Ver mi orden
         </Link>
 
         <Link
-          href="/"
+          href={siteUrl || '/'}
           className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-red-950/60 px-6 py-3 text-sm font-semibold text-white/70 transition hover:bg-red-950/30 hover:text-white sm:w-auto"
         >
           Volver al inicio

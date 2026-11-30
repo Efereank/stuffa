@@ -14,6 +14,7 @@ interface Step3PaymentProps {
   exchangeRate: number;
   accessToken: string;
   cartItems?: { product_id: string; quantity: number }[];
+  eventUrl: string;
   startTime: number;
   onExpire: () => void;
   onNext: (method: PaymentMethod) => void;
@@ -48,6 +49,7 @@ export default function Step3Payment({
   exchangeRate,
   accessToken,
   cartItems,
+  eventUrl,
   startTime,
   onExpire,
   onNext,
@@ -173,8 +175,7 @@ export default function Step3Payment({
       return;
     }
 
-    const eventUrl = window.location.pathname.replace(/\/comprar.*$/, '');
-    window.location.href = eventUrl;
+    window.location.assign(eventUrl);
   }
 
   return (

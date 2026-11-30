@@ -19,6 +19,7 @@ import type {
 
 interface PurchaseFlowProps {
   event: EventDetail;
+  eventUrl: string;
   paymentMethods: PaymentConfig[];
   exchangeRate: number;
   consumptionProducts: ConsumptionProduct[];
@@ -62,6 +63,7 @@ async function cancelOrderByToken(token: string): Promise<CancelOrderResult> {
 
 export default function PurchaseFlow({
   event,
+  eventUrl,
   paymentMethods,
   exchangeRate,
   consumptionProducts,
@@ -218,6 +220,14 @@ export default function PurchaseFlow({
   }, [event.slug, step, isRestoring]);
 
   const ticketType = event.ticket_types[0];
+
+  function exitToEvent() {
+    if (eventUrl.startsWith('http')) {
+      window.location.assign(eventUrl);
+    } else {
+      router.push(eventUrl);
+    }
+  }
 
   // ============================================================
   // STEP 1 → STEP 2: crear la orden y arrancar el reloj
@@ -430,7 +440,7 @@ export default function PurchaseFlow({
             event={event}
             initialData={data ?? undefined}
             onNext={handleStep1Submit}
-            onBack={() => router.push(`/eventos/${event.slug}`)}
+            onBack={exitToEvent}
           />
         )}
 
@@ -457,6 +467,7 @@ export default function PurchaseFlow({
             exchangeRate={exchangeRate}
             accessToken={createdOrder.access_token}
             cartItems={cartItems}
+            eventUrl={eventUrl}
             startTime={startTime}         
             onExpire={handleExpire}       
             onNext={handleStep3Next}

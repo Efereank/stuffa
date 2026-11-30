@@ -7,6 +7,7 @@ import SiteFooter from '@/components/layout/Footer';
 import EventCountdown from '@/components/landing/EventCountdown';
 import UrgencyBadge from '@/components/landing/UrgencyBadge';
 import { formatCurrency, formatLongDate, formatTime } from '@/lib/utils';
+import { getTicketUrl } from '@/lib/urls';
 import type { EventDetail } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -214,8 +215,8 @@ export default async function EventPage({
                       Agotado
                     </button>
                   ) : (
-                    <Link
-                      href={`/eventos/${event.slug}/comprar`}
+                    <a
+                      href={getTicketUrl(event.slug)}
                       className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-red-500 px-6 py-4 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-red-900/40 transition hover:from-red-600 hover:to-red-500 active:scale-[0.98]"
                     >
                       Comprar entradas
@@ -232,7 +233,7 @@ export default async function EventPage({
                           strokeLinejoin="round"
                         />
                       </svg>
-                    </Link>
+                    </a>
                   )}
 
                   {!soldOut && (
