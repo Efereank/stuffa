@@ -1,11 +1,19 @@
-import HeroVideo from './HeroVideo';
-
 export default function Hero() {
   return (
     <section className="relative flex items-center justify-center overflow-hidden bg-black pt-48 pb-8 sm:min-h-[100svh] sm:pb-0 sm:pt-20">
-      {/* Fondo con video (poster en móvil) */}
+      {/* Fondo con video */}
       <div className="absolute inset-0 bg-black">
-        <HeroVideo />
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster="/videos/hero-poster.jpg"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        >
+          <source src="/videos/hero.mp4" type="video/mp4" />
+        </video>
 
         {/* Overlay oscuro */}
         <div className="absolute inset-0 bg-black/20" />
