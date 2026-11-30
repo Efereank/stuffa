@@ -40,6 +40,26 @@ function orderStorageKeys(slug: string) {
   };
 }
 
+type CancelOrderResult = 'cancelled' | 'processed' | 'error';
+
+/**
+ * Cancela una orden pendiente en el servidor para liberar la entrada
+ * reservada. Devuelve `processed` si la orden ya fue pagada/verificada.
+ */
+async function cancelOrderByToken(token: string): Promise<CancelOrderResult> {
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .rpc('cancel_order_by_customer', { p_token: token })
+      .single<{ status: string; code?: string }>();
+
+    if (error) return 'error';
+    return data?.status === 'already_processed' ? 'processed' : 'cancelled';
+  } catch {
+    return 'error';
+  }
+}
+
 export default function PurchaseFlow({
   event,
   paymentMethods,
@@ -57,6 +77,7 @@ export default function PurchaseFlow({
   const [startTime, setStartTime] = useState<number>(0);
   const [isExpired, setIsExpired] = useState(false);
   const [isRestoring, setIsRestoring] = useState(true); // 🎯 Recuperando sesión
+  const expiringRef = useRef(false); // Evita expirar/cancelar dos veces
 
   const router = useRouter();
 
@@ -108,10 +129,15 @@ export default function PurchaseFlow({
             : Date.now() - 2 * 60 * 1000;
         const elapsedSeconds = Math.floor((Date.now() - restoredStart) / 1000);
 
-        // Si el tiempo de compra ya expiró, no restauramos una orden vencida
-        if (elapsedSeconds >= ORDER_TIMEOUT_SECONDS) {
-          clearSavedOrder();
-          setIsRestoring(false);
+        // Una orden pendiente que ya venció se cancela en el servidor para
+        // liberar la entrada. Si el pago ya fue subido, no aplica el límite.
+        if (
+          order.status === 'pending' &&
+          elapsedSeconds >= ORDER_TIMEOUT_SECONDS
+        ) {
+          const result = await cancelOrderByToken(savedToken);
+          if (result !== 'error') clearSavedOrder();
+          if (!cancelled) setIsRestoring(false);
           return;
         }
 
@@ -201,12 +227,13 @@ export default function PurchaseFlow({
     setIsExpired(false);
     setLoading(true);
 
-    if (createdOrder) {
-      await createClient()
-        .from('orders')
-        .update({ status: 'cancelled' })
-        .eq('id', createdOrder.id)
-        .eq('status', 'pending');
+    const keys = orderStorageKeys(event.slug);
+
+    // Libera cualquier orden pendiente anterior antes de crear una nueva
+    const previousToken =
+      createdOrder?.access_token ?? localStorage.getItem(keys.token);
+    if (previousToken) {
+      await cancelOrderByToken(previousToken);
       setCreatedOrder(null);
     }
 
@@ -239,7 +266,6 @@ export default function PurchaseFlow({
     }
 
     // 🎯 GUARDAMOS EL TOKEN PARA QUE NO SE PIERDA LA COMPRA
-    const keys = orderStorageKeys(event.slug);
     localStorage.setItem(keys.token, order.access_token);
     localStorage.setItem(keys.startedAt, String(Date.now()));
     localStorage.setItem(keys.step, '2');
@@ -333,16 +359,27 @@ export default function PurchaseFlow({
   // ============================================================
   // 🎯 REINICIAR SI EL TIEMPO EXPIRA
   // ============================================================
-  function handleExpire() {
+  async function handleExpire() {
+    if (expiringRef.current) return;
+    expiringRef.current = true;
+
     setIsExpired(true);
     setError('El tiempo para completar esta compra ha expirado. Por favor, vuelve a empezar.');
-    
-    // 🎯 BORRAMOS LOS DATOS GUARDADOS PORQUE YA EXPIRÓ
+
+    // 🎯 CANCELAMOS LA ORDEN EN EL SERVIDOR PARA LIBERAR LA ENTRADA
     const keys = orderStorageKeys(event.slug);
-    localStorage.removeItem(keys.token);
-    localStorage.removeItem(keys.startedAt);
-    localStorage.removeItem(keys.step);
-    
+    const token = createdOrder?.access_token ?? localStorage.getItem(keys.token);
+
+    if (token) {
+      const result = await cancelOrderByToken(token);
+      // Si falla la red conservamos el token para reintentar al recargar
+      if (result !== 'error') {
+        localStorage.removeItem(keys.token);
+        localStorage.removeItem(keys.startedAt);
+        localStorage.removeItem(keys.step);
+      }
+    }
+
     setTimeout(() => {
       setStep(1);
       setCreatedOrder(null);
@@ -352,6 +389,7 @@ export default function PurchaseFlow({
       setError(null);
       setIsExpired(false);
       setStartTime(0);
+      expiringRef.current = false;
     }, 3000);
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 interface OrderTimerProps {
@@ -9,6 +9,7 @@ interface OrderTimerProps {
 }
 
 export default function OrderTimer({ startTime, onExpire }: OrderTimerProps) {
+  const expiredRef = useRef(false);
   const [timeLeft, setTimeLeft] = useState<number>(() => {
     const elapsed = Math.floor((Date.now() - startTime) / 1000);
     return Math.max(0, 600 - elapsed);
@@ -21,7 +22,11 @@ export default function OrderTimer({ startTime, onExpire }: OrderTimerProps) {
 
       if (remaining <= 0) {
         setTimeLeft(0);
-        onExpire();
+        // 🎯 Solo notificamos una vez para no cancelar la orden repetidamente
+        if (!expiredRef.current) {
+          expiredRef.current = true;
+          onExpire();
+        }
       } else {
         setTimeLeft(remaining);
       }
