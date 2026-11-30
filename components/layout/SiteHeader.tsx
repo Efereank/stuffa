@@ -55,7 +55,7 @@ export default function SiteHeader() {
             onClick={closeMenu}
           >
             <Image
-              src="/stuffa-logo.png"
+              src="/stuffa-logo-640.png"
               alt="Stuffa Disco & Lounge"
               fill
               priority

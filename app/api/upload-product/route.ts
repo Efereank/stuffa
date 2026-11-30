@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { prepareImageUpload } from '@/lib/images';
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -47,16 +48,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'INVALID_FILE_TYPE' }, { status: 400 });
     }
 
-    const ext = file.name.split('.').pop() ?? 'jpg';
-    const filename = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
-    const path = `products/${filename}`;
+    const { data, contentType, extension } = await prepareImageUpload(file, {
+      maxWidth: 1200,
+      maxHeight: 1200,
+      quality: 80,
+    });
 
-    const buffer = await file.arrayBuffer();
+    const filename = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const path = `products/${filename}`;
 
     const { error } = await supabase.storage
       .from('event-covers')
-      .upload(path, buffer, {
-        contentType: file.type,
+      .upload(path, data, {
+        contentType,
+        cacheControl: '31536000',
         upsert: false,
       });
 

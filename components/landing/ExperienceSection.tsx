@@ -1,3 +1,5 @@
+import LazyVideo from './LazyVideo';
+
 export default function ExperienceSection() {
   return (
     <section
@@ -22,20 +24,11 @@ export default function ExperienceSection() {
         <div className="relative mt-10 overflow-hidden rounded-2xl border border-red-950/60 bg-black shadow-2xl shadow-red-950/30 sm:mt-14">
           {/* Aspect ratio 16:9 */}
           <div className="relative aspect-video w-full">
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
+            <LazyVideo
+              src="/videos/experience.mp4"
               poster="/videos/experience-poster.jpg"
-              className="absolute inset-0 h-full w-full object-cover"
-            >
-              {/* 🎯 Safari/iOS prioriza MP4 (H.264) */}
-              <source src="/videos/experience.mp4" type="video/mp4" />
-              {/* 🎯 Chrome/Android prioriza WebM (más liviano) */}
-              <source src="/videos/experience.webm" type="video/webm" />
-            </video>
+              className="absolute inset-0"
+            />
 
             {/* Overlay oscuro */}
             <div className="absolute inset-0 bg-black/30" />

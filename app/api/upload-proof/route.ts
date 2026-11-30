@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { prepareImageUpload } from '@/lib/images';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
@@ -27,17 +28,20 @@ export async function POST(request: Request) {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
 
-    // Nombre único
-    const ext = file.name.split('.').pop() ?? 'jpg';
-    const filename = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
-    const path = `proofs/${filename}`;
+    const { data, contentType, extension } = await prepareImageUpload(file, {
+      maxWidth: 2000,
+      maxHeight: 2000,
+      quality: 85,
+    });
 
-    const buffer = await file.arrayBuffer();
+    const filename = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const path = `proofs/${filename}`;
 
     const { error } = await supabase.storage
       .from('payment-proofs')
-      .upload(path, buffer, {
-        contentType: file.type,
+      .upload(path, data, {
+        contentType,
+        cacheControl: '31536000',
         upsert: false,
       });
 

@@ -13,7 +13,7 @@ export default function Footer() {
   style={{ colorScheme: 'only light', isolation: 'isolate' }}
 >
   <Image
-    src="/stuffa-logo.png"
+    src="/stuffa-logo-640.png"
     alt="Stuffa Disco & Lounge"
     fill
     sizes="160px"

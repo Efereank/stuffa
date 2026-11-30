@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
     agentUpgrade: 'security',
   },
   images: {
+    // Las imágenes subidas usan nombres únicos (timestamp + uuid), así que
+    // se pueden cachear en el CDN durante más tiempo.
+    minimumCacheTTL: 2592000,
     remotePatterns: [
       {
         protocol: 'https',

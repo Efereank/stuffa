@@ -63,7 +63,7 @@ export default function AdminLoginPage() {
         <div className="mb-8 text-center">
           <div className="relative mx-auto h-14 w-44 sm:h-16 sm:w-52">
             <Image
-              src="/stuffa-logo.png"
+              src="/stuffa-logo-640.png"
               alt="Stuffa Disco & Lounge"
               fill
               priority
