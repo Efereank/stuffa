@@ -7,7 +7,7 @@ import {
   buildWhatsAppMessage,
   buildWhatsAppUrl,
 } from '@/lib/whatsapp';
-import { cn, formatBs, formatCurrency, formatLongDate } from '@/lib/utils';
+import { cn, formatBs, formatCurrency } from '@/lib/utils';
 import type { AdminOrderRow, ConsumptionItem, OrderStatus } from '@/lib/types';
 
 interface OrderVerificationModalProps {

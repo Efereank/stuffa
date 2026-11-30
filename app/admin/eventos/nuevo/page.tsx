@@ -1,6 +1,4 @@
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
 import AdminHeader from '@/components/admin/AdminHeader';
 import EventForm from '@/components/admin/EventForm';
 import { requireFullAccess } from '@/lib/auth';
@@ -9,7 +7,6 @@ export const dynamic = 'force-dynamic';
 
 export default async function NewEventPage() {
   await requireFullAccess();
-  const supabase = await createClient();
 
   return (
     <div className="min-h-screen bg-black">

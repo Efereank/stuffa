@@ -1,10 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import OrderVerificationModal from './OrderVerificationModal';
-import { cn, formatLongDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { AdminOrderWithEvent, OrderStatus } from '@/lib/types';
 
 type FilterKey = OrderStatus | 'all' | 'needs_action';

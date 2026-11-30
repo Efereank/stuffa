@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   cn,
   formatBs,
@@ -35,6 +36,7 @@ interface ReportsViewProps {
 
 export default function ReportsView({ report, year, month }: ReportsViewProps) {
   const [showAllEvents, setShowAllEvents] = useState(false);
+  const router = useRouter();
 
   // 🛡️ Mes actual
   const current = getCurrentMonth();
@@ -53,7 +55,7 @@ export default function ReportsView({ report, year, month }: ReportsViewProps) {
 
   function shiftMonth(delta: number) {
     if (!year || !month || isNaN(year) || isNaN(month)) {
-      window.location.href = `/admin/reportes?year=${current.year}&month=${current.month}`;
+      router.push(`/admin/reportes?year=${current.year}&month=${current.month}`);
       return;
     }
 
@@ -67,7 +69,7 @@ export default function ReportsView({ report, year, month }: ReportsViewProps) {
       return;
     }
 
-    window.location.href = `/admin/reportes?year=${next.year}&month=${next.month}`;
+    router.push(`/admin/reportes?year=${next.year}&month=${next.month}`);
   }
 
   // Etiqueta del estado del mes

@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import AdminHeader from '@/components/admin/AdminHeader';
 import AllOrdersManager from '@/components/admin/AllOrdersManager';
@@ -9,9 +8,6 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminAllOrdersPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   await requireStaff();
 

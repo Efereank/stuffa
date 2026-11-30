@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { cn, formatDayName, formatShortDate } from '@/lib/utils';
+import { cn, formatDayName } from '@/lib/utils';
 import type { EventSummary } from '@/lib/types';
 
 interface EventCardProps {

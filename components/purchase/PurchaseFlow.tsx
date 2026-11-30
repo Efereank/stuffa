@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import StepProgress from './StepProgress';
 import Step1Data, { type Step1Data as Step1DataShape } from './Step1Data';
@@ -14,7 +15,6 @@ import type {
   EventDetail,
   OrderDetail,
   PaymentConfig,
-  PaymentMethod,
 } from '@/lib/types';
 
 interface PurchaseFlowProps {
@@ -49,7 +49,6 @@ export default function PurchaseFlow({
   const [step, setStep] = useState(1);
   const [data, setData] = useState<Step1DataShape | null>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
   const [finalOrder, setFinalOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +57,8 @@ export default function PurchaseFlow({
   const [startTime, setStartTime] = useState<number>(0);
   const [isExpired, setIsExpired] = useState(false);
   const [isRestoring, setIsRestoring] = useState(true); // 🎯 Recuperando sesión
+
+  const router = useRouter();
 
   // Mantiene la tasa de cambio más reciente sin re-ejecutar la restauración
   const exchangeRateRef = useRef(exchangeRate);
@@ -304,13 +305,12 @@ export default function PurchaseFlow({
   // ============================================================
   // STEP 3 → STEP 4: finalizar pago
   // ============================================================
-  async function handleStep3Next(method: PaymentMethod) {
+  async function handleStep3Next() {
     if (isExpired) {
       setError('El tiempo expiró. Vuelve a empezar.');
       return;
     }
 
-    setPaymentMethod(method);
     if (!createdOrder) return;
     setLoading(true);
 
@@ -348,7 +348,6 @@ export default function PurchaseFlow({
       setCreatedOrder(null);
       setData(null);
       setCartItems([]);
-      setPaymentMethod(null);
       setFinalOrder(null);
       setError(null);
       setIsExpired(false);
@@ -393,7 +392,7 @@ export default function PurchaseFlow({
             event={event}
             initialData={data ?? undefined}
             onNext={handleStep1Submit}
-            onBack={() => window.location.assign(`/eventos/${event.slug}`)}
+            onBack={() => router.push(`/eventos/${event.slug}`)}
           />
         )}
 

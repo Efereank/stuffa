@@ -1,21 +1,3 @@
-const ITEMS = [
-  {
-    title: 'DJ Elites',
-    text: 'Los mejores DJs de Maracaibo creando una atmósfera inigualable con mezclas únicas de diversos géneros.',
-    icon: '🎧',
-  },
-  {
-    title: 'Iluminación Inmersiva',
-    text: 'Espectáculo de luces de última generación sincronizado con la música para una experiencia visual impactante.',
-    icon: '💡',
-  },
-  {
-    title: 'Sonido Profesional',
-    text: 'Sistema de audio de alta fidelidad que hará vibrar cada rincón del espacio con calidad de estudio.',
-    icon: '🔊',
-  },
-];
-
 export default function ExperienceSection() {
   return (
     <section

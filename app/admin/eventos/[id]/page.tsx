@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import AdminHeader from '@/components/admin/AdminHeader';
@@ -40,7 +40,6 @@ export default async function AdminEventDetailPage({
   const completed = orders.filter((o) => o.status === 'completed').length;
   const pending = orders.filter((o) => o.status === 'pending').length;
   const uploaded = orders.filter((o) => o.status === 'payment_uploaded').length;
-  const rejected = orders.filter((o) => o.status === 'rejected').length;
 
   // 🎯 SOLO LAS PAGADAS CUENTAN COMO VENTA
   const PAID_STATUSES = ['verified', 'checked_in', 'completed'];

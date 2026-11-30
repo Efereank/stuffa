@@ -1,5 +1,3 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import AdminHeader from '@/components/admin/AdminHeader';
 import CheckInScanner from '@/components/admin/CheckInScanner';
 import { requireStaff } from '@/lib/auth';
@@ -7,11 +5,6 @@ import { requireStaff } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminScannerPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   await requireStaff();
 
   return (

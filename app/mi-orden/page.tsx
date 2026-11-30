@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/Footer';
