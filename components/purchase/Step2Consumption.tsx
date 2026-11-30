@@ -12,6 +12,7 @@ interface Step2ConsumptionProps {
   exchangeRate: number;
   ticketPriceUsd: number;
   eventName: string;
+  initialItems?: { product_id: string; quantity: number }[];
   startTime: number;
   onExpire: () => void;
   onNext: (items: { product_id: string; quantity: number }[]) => void;
@@ -37,12 +38,17 @@ export default function Step2Consumption({
   exchangeRate,
   ticketPriceUsd,
   eventName,
+  initialItems,
   startTime,
   onExpire,
   onNext,
   onBack,
 }: Step2ConsumptionProps) {
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Record<string, number>>(() =>
+    Object.fromEntries(
+      (initialItems ?? []).map((item) => [item.product_id, item.quantity]),
+    ),
+  );
   const [filter, setFilter] = useState<FilterKey>('recommended');
   const [search, setSearch] = useState('');
 

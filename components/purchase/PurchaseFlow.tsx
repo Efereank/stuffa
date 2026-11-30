@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import StepProgress from './StepProgress';
 import Step1Data, { type Step1Data as Step1DataShape } from './Step1Data';
@@ -29,6 +29,17 @@ interface CartItem {
   quantity: number;
 }
 
+/** Duración máxima para completar la compra (10 minutos). */
+const ORDER_TIMEOUT_SECONDS = 600;
+
+function orderStorageKeys(slug: string) {
+  return {
+    token: `order_token_${slug}`,
+    startedAt: `order_started_${slug}`,
+    step: `order_step_${slug}`,
+  };
+}
+
 export default function PurchaseFlow({
   event,
   paymentMethods,
@@ -46,13 +57,144 @@ export default function PurchaseFlow({
   
   const [startTime, setStartTime] = useState<number>(0);
   const [isExpired, setIsExpired] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(true); // 🎯 Recuperando sesión
+
+  // Mantiene la tasa de cambio más reciente sin re-ejecutar la restauración
+  const exchangeRateRef = useRef(exchangeRate);
+  useEffect(() => {
+    exchangeRateRef.current = exchangeRate;
+  }, [exchangeRate]);
+
+  // ============================================================
+  // 🎯 RECUPERAR ORDEN SI SE RECARGÓ LA PÁGINA (LOCALSTORAGE)
+  // ============================================================
+  useEffect(() => {
+    const keys = orderStorageKeys(event.slug);
+    let cancelled = false;
+
+    function clearSavedOrder() {
+      localStorage.removeItem(keys.token);
+      localStorage.removeItem(keys.startedAt);
+      localStorage.removeItem(keys.step);
+    }
+
+    async function restoreOrder() {
+      const savedToken = localStorage.getItem(keys.token);
+      if (!savedToken) {
+        setIsRestoring(false);
+        return;
+      }
+
+      const supabase = createClient();
+      const { data: order, error: rpcError } = await supabase
+        .rpc('get_order_by_access_token', { p_token: savedToken })
+        .single<OrderDetail>();
+
+      if (cancelled) return;
+
+      if (rpcError || !order) {
+        clearSavedOrder();
+        setIsRestoring(false);
+        return;
+      }
+
+      // Si la orden sigue pendiente o por verificar, la restauramos
+      if (order.status === 'pending' || order.status === 'payment_uploaded') {
+        const savedStart = Number(localStorage.getItem(keys.startedAt));
+        const restoredStart =
+          Number.isFinite(savedStart) && savedStart > 0
+            ? savedStart
+            : Date.now() - 2 * 60 * 1000;
+        const elapsedSeconds = Math.floor((Date.now() - restoredStart) / 1000);
+
+        // Si el tiempo de compra ya expiró, no restauramos una orden vencida
+        if (elapsedSeconds >= ORDER_TIMEOUT_SECONDS) {
+          clearSavedOrder();
+          setIsRestoring(false);
+          return;
+        }
+
+        const restoredCart = (order.consumption_items ?? []).map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+        }));
+
+        setData({
+          name: order.customer_name,
+          cedula: '',
+          email: order.customer_email || '',
+          phone: order.customer_phone,
+          age: 18,
+          gender: 'M',
+          quantity: order.quantity,
+          menCount: 0,
+          womenCount: 0,
+        });
+        
+        setCreatedOrder({
+          id: order.id,
+          code: order.code,
+          access_token: savedToken,
+          qr_token: order.qr_token,
+          status: order.status,
+          total_usd: order.total_usd,
+          total_bs: order.total_bs || 0,
+          exchange_rate: order.exchange_rate || exchangeRateRef.current,
+          consumption_unit_usd: order.consumption_unit_usd || 0,
+          consumption_total_usd: order.consumption_total_usd || 0,
+          consumption_total_bs: order.consumption_total_bs || 0,
+          event_name: order.event.name,
+          event_date: order.event.event_date,
+          event_time: order.event.event_time,
+          ticket_name: order.ticket_type.name,
+          quantity: order.quantity,
+        });
+
+        setCartItems(restoredCart);
+        setStartTime(restoredStart);
+        
+        if (order.status === 'payment_uploaded') {
+          setFinalOrder(order);
+          setStep(4);
+        } else {
+          // Retomamos el paso en el que estaba el usuario (2 o 3)
+          const savedStep = Number(localStorage.getItem(keys.step));
+          setStep(savedStep === 2 ? 2 : 3);
+        }
+      } else {
+        clearSavedOrder();
+      }
+      
+      setIsRestoring(false);
+    }
+
+    restoreOrder();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [event.slug]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [step]);
 
+  // 🎯 Guardamos el paso actual para retomar la compra tras una recarga
+  useEffect(() => {
+    if (isRestoring) return;
+    const key = orderStorageKeys(event.slug).step;
+    if (step > 1) {
+      localStorage.setItem(key, String(step));
+    } else {
+      localStorage.removeItem(key);
+    }
+  }, [event.slug, step, isRestoring]);
+
   const ticketType = event.ticket_types[0];
 
+  // ============================================================
+  // STEP 1 → STEP 2: crear la orden y arrancar el reloj
+  // ============================================================
   async function handleStep1Submit(formData: Step1DataShape) {
     setError(null);
     setIsExpired(false);
@@ -95,11 +237,20 @@ export default function PurchaseFlow({
       return;
     }
 
+    // 🎯 GUARDAMOS EL TOKEN PARA QUE NO SE PIERDA LA COMPRA
+    const keys = orderStorageKeys(event.slug);
+    localStorage.setItem(keys.token, order.access_token);
+    localStorage.setItem(keys.startedAt, String(Date.now()));
+    localStorage.setItem(keys.step, '2');
+
     setStartTime(Date.now()); 
     setCreatedOrder(order);
     setStep(2);
   }
 
+  // ============================================================
+  // STEP 2 → STEP 3: guardar consumo
+  // ============================================================
   async function handleStep2Next(items: CartItem[]) {
     if (isExpired) {
       setError('El tiempo expiró. Vuelve a empezar.');
@@ -150,6 +301,9 @@ export default function PurchaseFlow({
     setStep(3);
   }
 
+  // ============================================================
+  // STEP 3 → STEP 4: finalizar pago
+  // ============================================================
   async function handleStep3Next(method: PaymentMethod) {
     if (isExpired) {
       setError('El tiempo expiró. Vuelve a empezar.');
@@ -176,9 +330,18 @@ export default function PurchaseFlow({
     setStep(4);
   }
 
+  // ============================================================
+  // 🎯 REINICIAR SI EL TIEMPO EXPIRA
+  // ============================================================
   function handleExpire() {
     setIsExpired(true);
     setError('El tiempo para completar esta compra ha expirado. Por favor, vuelve a empezar.');
+    
+    // 🎯 BORRAMOS LOS DATOS GUARDADOS PORQUE YA EXPIRÓ
+    const keys = orderStorageKeys(event.slug);
+    localStorage.removeItem(keys.token);
+    localStorage.removeItem(keys.startedAt);
+    localStorage.removeItem(keys.step);
     
     setTimeout(() => {
       setStep(1);
@@ -191,6 +354,20 @@ export default function PurchaseFlow({
       setIsExpired(false);
       setStartTime(0);
     }, 3000);
+  }
+
+  // ============================================================
+  // PANTALLA DE CARGA (Mientras recupera la orden)
+  // ============================================================
+  if (isRestoring) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <span className="h-10 w-10 animate-spin rounded-full border-4 border-red-500 border-t-transparent" />
+          <p className="text-sm text-white/60">Recuperando tu compra...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -227,6 +404,7 @@ export default function PurchaseFlow({
             exchangeRate={exchangeRate}
             ticketPriceUsd={ticketType?.price_usd ?? 0}
             eventName={event.name}
+            initialItems={cartItems}
             startTime={startTime}         
             onExpire={handleExpire}       
             onNext={handleStep2Next}
