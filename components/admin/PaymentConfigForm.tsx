@@ -63,7 +63,7 @@ export default function PaymentConfigForm({ initial }: PaymentConfigFormProps) {
       const found = initial.find((c) => c.method === method);
       return {
         method,
-        is_active: found ? (found as any).is_active ?? true : false,
+        is_active: found ? found.is_active ?? true : false,
         config: (found?.config ?? {}) as Record<string, string>,
       };
     });
@@ -280,7 +280,21 @@ function ExchangeRateCard() {
   }
 
   useEffect(() => {
-    void loadCurrent();
+    let cancelled = false;
+
+    void createClient()
+      .rpc('get_current_exchange_rate')
+      .single<{ rate: number; updated_at: string }>()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setCurrent(data ?? null);
+        if (data?.rate) setRate(String(data.rate));
+        setFetching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function save() {

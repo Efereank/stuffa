@@ -1,7 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
+
+const subscribeToClient = () => () => {};
+
+function useMounted() {
+  return useSyncExternalStore(
+    subscribeToClient,
+    () => true,
+    () => false,
+  );
+}
 
 interface EventCountdownProps {
   /** ISO date/time en formato "YYYY-MM-DDTHH:mm" */
@@ -51,12 +61,9 @@ export default function EventCountdown({
   className,
 }: EventCountdownProps) {
   const [time, setTime] = useState<TimeLeft>(() => calcTimeLeft(targetDate));
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
   useEffect(() => {
-    setMounted(true);
-    setTime(calcTimeLeft(targetDate));
-
     const interval = setInterval(() => {
       setTime(calcTimeLeft(targetDate));
     }, 1000);

@@ -15,28 +15,33 @@ export default function QrScannerModal({
   onClose,
   onToken,
 }: QrScannerModalProps) {
+  if (!open) return null;
+
+  return <QrScannerDialog onClose={onClose} onToken={onToken} />;
+}
+
+type QrScannerDialogProps = Omit<QrScannerModalProps, 'open'>;
+
+function QrScannerDialog({ onClose, onToken }: QrScannerDialogProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [processing, setProcessing] = useState(false);
   const cooldownRef = useRef<number | null>(null);
 
+  // Al desmontarse (al cerrar el modal) se limpia el temporizador pendiente
   useEffect(() => {
-    if (!open) {
-      setFeedback(null);
-      setPaused(false);
-      setProcessing(false);
+    return () => {
       if (cooldownRef.current) window.clearTimeout(cooldownRef.current);
-    }
-  }, [open]);
+    };
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [open]);
+  }, []);
 
   async function handleScan(detected: { rawValue: string }[]) {
     const value = detected[0]?.rawValue;
@@ -58,8 +63,6 @@ export default function QrScannerModal({
       setFeedback(null);
     }, cooldown);
   }
-
-  if (!open) return null;
 
   const isSuccess = feedback?.startsWith('✅');
   const isWarning = feedback?.startsWith('⚠️');

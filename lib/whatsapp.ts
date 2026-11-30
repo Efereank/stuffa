@@ -4,7 +4,7 @@ import { formatLongDate, formatTime } from './utils';
  * Limpia un número de teléfono y lo formatea para wa.me
  */
 export function cleanPhoneForWhatsApp(phone: string): string {
-  let cleaned = phone.replace(/\D/g, '');
+  const cleaned = phone.replace(/\D/g, '');
 
   if (cleaned.length === 11 && cleaned.startsWith('04')) {
     return '58' + cleaned.slice(1);
