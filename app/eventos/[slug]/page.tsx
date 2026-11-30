@@ -1,16 +1,34 @@
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createPublicClient } from '@/lib/supabase/public';
 import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/Footer';
 import EventCountdown from '@/components/landing/EventCountdown';
 import UrgencyBadge from '@/components/landing/UrgencyBadge';
 import { formatCurrency, formatLongDate, formatTime } from '@/lib/utils';
 import { getTicketUrl } from '@/lib/urls';
-import type { EventDetail } from '@/lib/types';
+import type { EventDetail, EventSummary } from '@/lib/types';
 
-export const dynamic = 'force-dynamic';
+// El detalle es público: ISR de 30s para que el CDN y el prefetch del <Link>
+// sirvan la página casi al instante. La compra valida el cupo al reservar.
+export const revalidate = 30;
+
+export async function generateStaticParams() {
+  try {
+    const supabase = createPublicClient();
+    const { data } = await supabase
+      .rpc('get_upcoming_events', { p_limit: 100 })
+      .returns<EventSummary[]>();
+
+    return (Array.isArray(data) ? data : []).map((event) => ({
+      slug: event.slug,
+    }));
+  } catch {
+    // Si Supabase no responde durante el build, se generan on-demand.
+    return [];
+  }
+}
 
 export default async function EventPage({
   params,
@@ -19,7 +37,7 @@ export default async function EventPage({
 }) {
   const { slug } = await params;
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .rpc('get_event_by_slug', { p_slug: slug })
     .single<EventDetail>();

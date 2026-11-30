@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createPublicClient } from '@/lib/supabase/public';
 import SiteHeader from '@/components/layout/SiteHeader';
 import Hero from '@/components/landing/Hero';
 import EventsSection from '@/components/landing/EventsSection';
@@ -7,10 +7,11 @@ import ContactSection from '@/components/landing/ContactSection';
 import type { EventSummary } from '@/lib/types';
 import Footer from '@/components/layout/Footer';
 
-export const dynamic = 'force-dynamic';
+// La landing es pública: se sirve desde el CDN y se revalida cada 30s.
+export const revalidate = 30;
 
 export default async function HomePage() {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data } = await supabase
     .rpc('get_upcoming_events', { p_limit: 6 })

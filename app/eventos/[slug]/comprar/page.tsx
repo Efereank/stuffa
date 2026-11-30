@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/Footer';
@@ -9,9 +10,8 @@ import type { ConsumptionProduct, EventDetail, PaymentConfig } from '@/lib/types
 
 export const dynamic = 'force-dynamic';
 
-async function getExchangeRate(): Promise<number> {
+async function getExchangeRate(supabase: SupabaseClient): Promise<number> {
   try {
-    const supabase = await createClient();
     const { data } = await supabase
       .rpc('get_current_exchange_rate')
       .single<{ rate: number; updated_at: string }>();
@@ -34,27 +34,31 @@ export default async function PurchasePage({
 
   const supabase = await createClient();
 
-  const { data: event } = await supabase
-    .rpc('get_event_by_slug', { p_slug: slug })
-    .single<EventDetail>();
+  // Las cuatro consultas son independientes: se lanzan en paralelo para
+  // evitar una cascada de 4 round-trips a Supabase.
+  const [eventResult, methodsResult, exchangeRate, productsResult] =
+    await Promise.all([
+      supabase.rpc('get_event_by_slug', { p_slug: slug }).single<EventDetail>(),
+      supabase.rpc('get_active_payment_methods').single<PaymentConfig[]>(),
+      getExchangeRate(supabase),
+      supabase.rpc('get_event_consumption_products', {
+        p_event_slug: slug,
+      }),
+    ]);
+
+  const event = eventResult.data;
 
   if (!event || !event.ticket_types || event.ticket_types.length === 0) {
     notFound();
   }
 
-  const { data: methodsData } = await supabase
-    .rpc('get_active_payment_methods')
-    .single<PaymentConfig[]>();
+  const methodsData = methodsResult.data;
 
   const methods: PaymentConfig[] = Array.isArray(methodsData)
     ? methodsData
     : [];
 
-  const exchangeRate = await getExchangeRate();
-
-  // 👇 NUEVO: cargar catálogo de consumo del evento
-  const { data: productsData } = await supabase
-    .rpc('get_event_consumption_products', { p_event_slug: slug });
+  const productsData = productsResult.data;
 
   const consumptionProducts: ConsumptionProduct[] = Array.isArray(productsData)
     ? productsData

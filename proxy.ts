@@ -99,6 +99,13 @@ export async function proxy(request: NextRequest) {
     return handleTicketHost(request, host);
   }
 
+  // Solo las rutas que usan sesión necesitan refrescar el token de Supabase.
+  // Las páginas públicas no pagan ese costo en cada request.
+  const { pathname } = request.nextUrl;
+  if (!pathname.startsWith('/admin') && !pathname.startsWith('/api')) {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
